@@ -1,0 +1,6 @@
+{
+  "name": "WorthWyl Assurance",
+  "description": "Evidence-Driven Software Assurance Control Plane for GitHub Organizations",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

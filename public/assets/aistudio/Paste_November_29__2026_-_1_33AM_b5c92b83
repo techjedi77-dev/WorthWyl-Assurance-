@@ -1,0 +1,2064 @@
+WORTHWYL ECOSYSTEM ASSURANCE
+
+Final Builder Handoff — Phase 1: Evidence-Driven Assurance Control Plane
+
+Project: WorthWyl Ecosystem Assurance
+Phase: 1 — Operational Foundation
+Target organization: "worthwylfoundation-hue"
+Specification status: Authoritative implementation requirements
+Architecture: Portable, independently deployable, evidence-driven software assurance platform
+
+---
+
+0. MISSION AND NON-NEGOTIABLE PRINCIPLE
+
+Build WorthWyl Ecosystem Assurance, an independently deployable software assurance platform that discovers, inventories, examines, documents, and continuously evaluates the actual software repositories and architectural relationships within a GitHub organization.
+
+This is not a prototype dashboard, static mockup, generic GitHub viewer, or collection of simulated metrics.
+
+It must be a real application with a functioning backend, persistent database, deterministic analysis engine, evidence ledger, user interface, API, automated tests, and deployment instructions.
+
+The system must distinguish:
+
+- What has been declared.
+- What has actually been observed.
+- What has been behaviorally verified.
+- What remains unverified.
+- What could not be assessed.
+- What evidence supports each conclusion.
+
+Absolute assurance principle:
+
+"No claim of repository health, architectural integrity, security, production readiness, or acquisition readiness may exceed the strength of its captured and verifiable evidence."
+
+Never fabricate repository descriptions, component roles, architectural relationships, test results, findings, dependency edges, verification outcomes, or readiness scores.
+
+When evidence is unavailable, explicitly report "NOT_ASSESSED", "NOT_ESTABLISHED", "UNVERIFIED", "BLOCKED", or the applicable failure state.
+
+A missing result is not a passing result.
+
+A successful audit execution is not proof that the audited software is healthy.
+
+---
+
+1. NON-NEGOTIABLE TECHNOLOGY ARCHITECTURE
+
+Implement the following architecture.
+
+1.1 Backend
+
+- Python 3.12+
+- FastAPI
+- Pydantic v2
+- SQLAlchemy 2.x
+- Alembic migrations
+- Asynchronous background processing for audits
+- Documented REST/JSON API
+- OpenAPI documentation
+
+1.2 Authoritative database
+
+PostgreSQL 15+ is mandatory.
+
+PostgreSQL is the sole authoritative system of record.
+
+Do not substitute:
+
+- MongoDB
+- Proprietary builder entity databases
+- Proprietary BaaS persistence
+- Browser-local storage as authoritative persistence
+- An undocumented secondary database
+
+All database schema changes must be version-controlled through Alembic migrations.
+
+1.3 Artifact storage
+
+Create a storage abstraction:
+
+"StorageBackend"
+
+Phase 1 implementation:
+
+- Local filesystem storage.
+
+Required future-compatible interface:
+
+- S3-compatible object storage.
+
+Use artifact storage for exported audit bundles, captured archives, and other large immutable artifacts.
+
+PostgreSQL remains authoritative for records, metadata, relationships, and audit history.
+
+1.4 Frontend
+
+Use:
+
+- React
+- TypeScript
+- Next.js permitted but not mandatory.
+
+The frontend must communicate with the backend through documented REST/JSON APIs.
+
+Never expose:
+
+- PostgreSQL credentials
+- GitHub App private keys
+- GitHub installation tokens
+- JWT signing material
+- Audit signing private keys
+- Raw matched secret values
+
+to frontend code, browser storage, or client-visible API responses.
+
+1.5 Control Plane / Execution Plane separation
+
+Phase 1 implements the Control Plane only.
+
+The Control Plane includes:
+
+- API
+- Frontend
+- PostgreSQL
+- Background audit worker
+- GitHub App connector
+- Repository discovery
+- Deterministic static parsers
+- Evidence capture
+- Claim verification records
+- Findings management
+- Audit integrity manifests
+- Export and verification tools
+
+Phase 1 must NOT execute untrusted repository code.
+
+Never execute repository build scripts, package scripts, tests, binaries, or arbitrary commands inside the FastAPI process or ordinary audit worker.
+
+Repository inspection must use read-only GitHub API access and deterministic parsing of static repository content.
+
+Future runtime testing, adversarial execution, build validation, and integration testing belong in a separately isolated Execution Plane using ephemeral workers and appropriate isolation.
+
+Do not pretend Phase 1 implements that future capability.
+
+1.6 External AI
+
+Provide:
+
+"EXTERNAL_AI_ENABLED=false"
+
+Default: "false".
+
+Phase 1 must function without external AI services.
+
+Do not transmit private repository source code, manifests, workflow contents, evidence excerpts, or private organizational metadata to external AI providers.
+
+The audit engine must produce deterministic results from its rules, parsers, captured inputs, and versioned configuration.
+
+1.7 Required deployment deliverables
+
+Provide:
+
+- "Dockerfile"
+- "docker-compose.yml"
+- PostgreSQL service
+- FastAPI service
+- Background worker service
+- Frontend service
+- ".env.example"
+- Alembic migrations
+- Automated pytest suite
+- README with exact installation and deployment instructions
+- Database initialization instructions
+- Backup and restore documentation
+- Audit integrity verification CLI
+- Complete source code
+- No proprietary runtime dependency required for independent deployment
+
+The application must be exportable and relocatable.
+
+---
+
+2. GITHUB APP AUTHENTICATION AND SECURITY
+
+2.1 Target organization
+
+Initial target:
+
+"worthwylfoundation-hue"
+
+Configuration:
+
+"TARGET_GITHUB_ORG"
+
+The organization must also be represented in the database.
+
+Do not permanently hardcode the organization into business logic.
+
+The platform must support future organization configuration without architectural redesign.
+
+2.2 Authentication
+
+Use a GitHub App.
+
+Required configuration:
+
+- "GITHUB_APP_ID"
+- "GITHUB_APP_PRIVATE_KEY_PEM" or protected secret-file path
+- "GITHUB_APP_INSTALLATION_ID"
+
+Exchange GitHub App JWTs for short-lived installation access tokens server-side only.
+
+Verify that the installation belongs to the configured target organization.
+
+If credentials are missing, invalid, or associated with the wrong organization:
+
+- Report "BLOCKED".
+- Explain the exact configuration problem.
+- Do not simulate a successful connection.
+- Do not substitute an unrestricted personal access token.
+
+2.3 Read-only permissions
+
+Phase 1 must require read-only permissions only:
+
+- Metadata: Read
+- Contents: Read
+- Pull requests: Read
+- Actions: Read
+- Checks: Read
+- Commit statuses: Read
+- Issues: Read
+
+Optional permissions may include security or Dependabot alert access where available and explicitly authorized.
+
+Do not require write or administration permissions.
+
+No GitHub mutation functionality is permitted in Phase 1.
+
+The application must not:
+
+- Push commits.
+- Create branches.
+- Open or merge pull requests.
+- Change branch protection.
+- Modify repository settings.
+- Change visibility.
+- Modify workflows.
+- Delete repositories.
+- Write to repository contents.
+
+2.4 Credential protection
+
+Never log or expose:
+
+- GitHub App private keys
+- GitHub JWTs
+- Installation tokens
+- Audit signing private keys
+- Webhook secrets
+
+Use server-side secret configuration.
+
+Redact sensitive configuration from diagnostic responses.
+
+2.5 Permission degradation
+
+GitHub errors must never become successful checks.
+
+Handle:
+
+- "401"
+- "403"
+- "404"
+- "429"
+- Rate-limit exhaustion
+- Network errors
+- Timeouts
+- Missing permissions
+- Unavailable organization-plan features
+
+Persist the actual outcome using an appropriate status:
+
+- "SKIPPED_BY_PERMISSION"
+- "BLOCKED"
+- "TIMED_OUT"
+- "FAILED_TO_RUN"
+
+Preserve diagnostic information without exposing credentials or private data.
+
+---
+
+3. DISCOVERY-FIRST REPOSITORY INVENTORY
+
+Do not seed an assumed list of repositories as established architecture.
+
+The platform must discover the organization dynamically through GitHub.
+
+There are two distinct inventories.
+
+3.1 Organization Inventory
+
+The complete inventory of repositories dynamically discovered in the target GitHub organization.
+
+Every repository discovered must be represented.
+
+Do not limit discovery to a predetermined list of repository names.
+
+3.2 Active WorthWyl Ecosystem Inventory
+
+A user-curated classification of repositories participating in the current WorthWyl ecosystem.
+
+Every newly discovered repository defaults to:
+
+"UNCLASSIFIED_DISCOVERED"
+
+Supported classifications:
+
+- "UNCLASSIFIED_DISCOVERED"
+- "ACTIVE_ECOSYSTEM"
+- "SUPPORTING_INFRA"
+- "ARCHIVED_OR_DORMANT"
+- "OUT_OF_SCOPE"
+
+The user must be able to change classifications through the application.
+
+Do not infer that a repository belongs to the active ecosystem merely because it exists in the organization.
+
+Do not confuse legacy repositories, supporting infrastructure, dormant projects, and active products.
+
+3.3 Observed repository metadata
+
+Repository summaries must come from actual source metadata, including:
+
+- README headings and contents
+- Package manifests
+- Repository descriptions supplied by GitHub
+- Documentation indexes
+- Configuration files
+- Detected languages
+- Workflow definitions
+
+Clearly distinguish observed metadata from user-declared architectural roles.
+
+Never invent a repository's purpose.
+
+3.4 Versioned Architecture Manifest
+
+Create a versioned, editable "ArchitectureManifest".
+
+Initially, the manifest must be empty or draft unless the user explicitly imports or supplies architectural declarations.
+
+The user can declare:
+
+- Product groupings
+- Repository roles
+- Component relationships
+- Expected dependencies
+- Architectural boundaries
+- Required invariants
+- Expected integration points
+
+Every manifest edit creates a new immutable version.
+
+Changing the manifest must never rewrite historical audit runs or erase observed repository facts.
+
+---
+
+4. THREE-TIER ARCHITECTURE EVIDENCE MODEL
+
+Every architectural relationship, component role, and boundary assertion must distinguish three independent dimensions.
+
+4.1 DECLARED
+
+What the active Architecture Manifest says should exist.
+
+4.2 OBSERVED
+
+What deterministic inspection of actual repository content reveals.
+
+Examples:
+
+- Imports
+- Package references
+- Git submodules
+- Git URLs
+- Workflow dependencies
+- Docker references
+- API contracts
+- Configuration references
+
+Every observed relationship must have supporting evidence.
+
+4.3 VERIFIED
+
+What has passed an appropriate evidence-backed behavioral or integration test.
+
+Phase 1 cannot establish behavioral correctness merely by parsing source code.
+
+Behavioral verification must default to:
+
+"NOT_ASSESSED"
+
+4.4 Discrepancy classifications
+
+Represent discrepancies explicitly:
+
+- "DECLARED_NOT_OBSERVED"
+- "OBSERVED_NOT_DECLARED"
+- "OBSERVED_NOT_VERIFIED"
+- "CONTRADICTED"
+
+Do not collapse these categories into one generic health score.
+
+A declared relationship is not proof of an implemented relationship.
+
+An observed relationship is not proof of a functioning integration.
+
+A passing static check is not proof of production behavior.
+
+---
+
+5. POSTGRESQL DATA MODEL
+
+Implement normalized relational tables with UUID primary keys, foreign keys, appropriate indexes, timestamps, and versioned Alembic migrations.
+
+The following entities are mandatory.
+
+5.1 organizations
+
+Fields:
+
+- "id"
+- "slug"
+- "display_name"
+- "created_at"
+
+5.2 ruleset_versions
+
+Fields:
+
+- "id"
+- "version"
+- "description"
+- "rules_config_json"
+- "created_at"
+
+Rulesets must be versioned. Historical audits must retain the exact ruleset version used.
+
+5.3 architecture_manifests
+
+Fields:
+
+- "id"
+- "organization_id"
+- "version"
+- "manifest_json"
+- "created_by"
+- "created_at"
+- "is_active"
+
+Manifest versions must remain historically available.
+
+5.4 repositories
+
+Fields:
+
+- "id"
+- "organization_id"
+- "github_repo_id"
+- "name"
+- "full_name"
+- "visibility"
+- "archived"
+- "default_branch"
+- "html_url"
+- "ecosystem_scope"
+- "declared_role"
+- "first_discovered_at"
+- "last_seen_at"
+
+Repository classification may change.
+
+Observed facts must not be overwritten by classification changes.
+
+5.5 repository_snapshots
+
+Fields:
+
+- "id"
+- "repository_id"
+- "audit_run_id"
+- "branch"
+- "head_sha"
+- "head_commit_timestamp"
+- "lockfile_fingerprint"
+- "detected_languages_json"
+- "manifest_files_json"
+- "readme_metadata_json"
+- "open_pr_count"
+- "latest_workflow_status"
+- "captured_at"
+
+Each audit must create a point-in-time repository snapshot.
+
+A new HEAD SHA creates a new snapshot.
+
+Prior snapshots must remain available and visibly marked "HISTORICAL" when newer snapshots exist.
+
+Never carry an old passing result forward to a different commit.
+
+5.6 audit_runs
+
+Fields:
+
+- "id"
+- "organization_id"
+- "manifest_id"
+- "ruleset_version_id"
+- "auditor_provenance_id"
+- "trigger_type"
+- "execution_status"
+- "inventory_discovery_status"
+- "discovered_repo_count"
+- "started_at"
+- "completed_at"
+- "summary_json"
+- "error_message"
+
+Execution status and check conclusions must remain separate.
+
+Execution statuses:
+
+- "PENDING"
+- "RUNNING"
+- "COMPLETED"
+- "PARTIALLY_COMPLETED"
+- "FAILED"
+- "CANCELLED"
+
+Inventory discovery statuses:
+
+- "COMPLETE"
+- "INCOMPLETE"
+- "FAILED"
+
+"COMPLETED" means every scheduled check reached a terminal state.
+
+It does not mean every check passed.
+
+If checks are blocked, skipped, or timed out, the audit must report "PARTIALLY_COMPLETED".
+
+5.7 audit_checks
+
+Fields:
+
+- "id"
+- "audit_run_id"
+- "repository_snapshot_id" nullable for organization-level checks
+- "check_code"
+- "check_name"
+- "category"
+- "status"
+- "summary"
+- "tool_name"
+- "tool_version"
+- "duration_ms"
+- "executed_at"
+
+Allowed check statuses:
+
+- "PASS"
+- "FAIL"
+- "WARN"
+- "BLOCKED"
+- "FAILED_TO_RUN"
+- "TIMED_OUT"
+- "SKIPPED_BY_PERMISSION"
+- "NOT_APPLICABLE"
+
+Every scheduled check must have an explicit terminal outcome.
+
+5.8 dependencies
+
+Fields:
+
+- "id"
+- "repository_snapshot_id"
+- "source_manifest_path"
+- "ecosystem"
+- "package_name"
+- "version_spec"
+- "dependency_type"
+- "is_pinned"
+- "target_repository_id" nullable
+- "evidence_id"
+
+Dependency types:
+
+- "runtime"
+- "dev"
+- "build"
+- "github_action"
+- "internal_repo"
+
+Each observed internal dependency edge must link to evidence.
+
+5.9 workflow_runs
+
+Persist:
+
+- Repository snapshot reference
+- GitHub run ID
+- Workflow name
+- Workflow path
+- Branch
+- HEAD SHA
+- Event
+- Status
+- Conclusion
+- Start time
+- Updated time
+- URL
+
+Capture the most recent 10 workflow runs per repository when accessible.
+
+5.10 pull_requests
+
+Persist:
+
+- Repository snapshot reference
+- GitHub PR number
+- Title
+- State
+- Author
+- Base branch
+- Head branch
+- Head SHA
+- Draft state
+- Creation timestamp
+- Update timestamp
+- Merge timestamp
+- URL
+
+Capture open and recently merged PR metadata, up to the most recent 10 relevant records per repository where available.
+
+5.11 evidence
+
+Fields:
+
+- "id"
+- "audit_run_id"
+- "repository_snapshot_id"
+- "evidence_type"
+- "repository_name"
+- "commit_sha"
+- "source_path_or_endpoint"
+- "line_start"
+- "line_end"
+- "content_sha256"
+- "safe_excerpt"
+- "is_sensitive"
+- "tool_name"
+- "tool_version"
+- "captured_at"
+
+Evidence must identify its source and the exact repository snapshot to which it belongs.
+
+Evidence must remain inspectable after GitHub connectivity is removed.
+
+5.12 findings
+
+This table represents immutable finding identity only.
+
+Fields:
+
+- "id"
+- "stable_finding_key"
+- "organization_id"
+- "repository_id"
+- "category"
+- "title"
+- "is_sensitive"
+- "first_seen_at"
+
+Do not put mutable severity, disposition, or status fields on this table.
+
+5.13 finding_observations
+
+This table records point-in-time finding states.
+
+Fields:
+
+- "id"
+- "finding_id"
+- "audit_run_id"
+- "repository_snapshot_id"
+- "ruleset_version_id"
+- "severity"
+- "observation_state"
+- "disposition"
+- "disposition_rationale"
+- "description"
+- "remediation_guidance"
+- "primary_evidence_id"
+- "observed_at"
+
+Severity:
+
+- "CRITICAL"
+- "HIGH"
+- "MEDIUM"
+- "LOW"
+- "INFO"
+
+Observation state:
+
+- "DISCOVERED"
+- "PERSISTS"
+- "CHANGED"
+- "RESOLVED"
+
+Disposition:
+
+- "UNTRIAGED"
+- "CONFIRMED"
+- "FALSE_POSITIVE"
+- "INTENTIONAL_DESIGN"
+- "ACCEPTED_RISK"
+
+Resolving a finding in a later audit inserts a new "RESOLVED" observation.
+
+It must never mutate earlier observations.
+
+5.14 claims
+
+Fields:
+
+- "id"
+- "organization_id"
+- "claim_key"
+- "statement"
+- "scope_type"
+- "subject_ref"
+- "created_at"
+
+Scope types:
+
+- "REPOSITORY"
+- "PRODUCT"
+- "ECOSYSTEM"
+- "INVARIANT"
+
+5.15 claim_verifications
+
+Fields:
+
+- "id"
+- "claim_id"
+- "audit_run_id"
+- "ruleset_version_id"
+- "declared_status"
+- "source_evidence_status"
+- "behavioral_validation_status"
+- "independent_verification_status"
+- "uncertainty_notes"
+- "evaluated_at"
+
+Declared status:
+
+- "RECORDED"
+- "NOT_DECLARED"
+
+Source evidence status:
+
+- "LOCATED"
+- "PARTIAL"
+- "NOT_LOCATED"
+- "CONTRADICTED"
+
+Behavioral validation:
+
+- "NOT_ASSESSED"
+- "PASSED"
+- "FAILED"
+- "BLOCKED"
+
+Independent verification:
+
+- "NOT_ESTABLISHED"
+- "ESTABLISHED"
+
+A Phase 1 static inspection must not claim behavioral validation or independent verification.
+
+5.16 claim_evidence_links
+
+Fields:
+
+- "id"
+- "claim_verification_id"
+- "evidence_id"
+- "relationship_role"
+
+Relationship roles:
+
+- "SUPPORTS"
+- "CONTRADICTS"
+- "CONTEXT"
+
+5.17 readiness_assessments
+
+Fields:
+
+- "id"
+- "audit_run_id"
+- "scope_type"
+- "scope_id"
+- "dimension"
+- "status"
+- "rationale"
+- "assessed_at"
+
+Dimensions:
+
+- "REPO_HYGIENE"
+- "RUNTIME_RELIABILITY"
+- "CROSS_PRODUCT_INTEGRATION"
+- "ADVERSARIAL_SECURITY"
+- "PRODUCTION_READINESS"
+- "ENTERPRISE_INTEGRATION"
+- "ACQUISITION_READINESS"
+
+Statuses:
+
+- "ASSESSED_PARTIAL"
+- "NOT_ASSESSED"
+- "BLOCKED"
+
+Phase 1 must explicitly mark these dimensions "NOT_ASSESSED" unless actual evidence supports a limited partial assessment:
+
+- Runtime Reliability
+- Cross-Product Integration
+- Adversarial Security
+- Production Readiness
+- Enterprise Integration
+- Acquisition Readiness
+
+Do not derive acquisition readiness from repository hygiene.
+
+5.18 audit_logs
+
+Fields:
+
+- "id"
+- "actor"
+- "action"
+- "target_type"
+- "target_id"
+- "details_json"
+- "created_at"
+
+All administrative changes must be recorded.
+
+---
+
+6. DATABASE-LEVEL HISTORICAL IMMUTABILITY
+
+Application-level promises are insufficient.
+
+Implement PostgreSQL trigger functions through Alembic migrations.
+
+Create a trigger function:
+
+"prevent_ledger_mutation()"
+
+Attach it to:
+
+- "repository_snapshots"
+- "evidence"
+- "finding_observations"
+- "claim_verifications"
+- "claim_evidence_links"
+- "audit_integrity_manifests"
+- "audit_logs"
+
+Any attempted "UPDATE" or "DELETE" against these historical records must raise a database-level exception.
+
+The "findings" identity table must also be immutable after creation.
+
+Do not block legitimate updates to operational entities such as repository classifications, current repository metadata, or active configuration.
+
+Administrative modifications to mutable entities must generate immutable audit-log entries.
+
+Document the database owner and application-role permissions. The ordinary application role must not have permission to disable integrity triggers or modify historical records.
+
+Database triggers are not a substitute for independent backup integrity. Treat privileged database administration as a separate threat boundary.
+
+---
+
+7. DETERMINISTIC AUDIT ENGINE
+
+Audits must execute asynchronously.
+
+The HTTP request must return an audit ID without waiting for a complete organization-wide scan.
+
+Implement:
+
+- Background job execution
+- Explicit progress tracking
+- Retry metadata
+- Timeouts
+- Cancellation
+- Failure capture
+- Per-repository status
+- Per-check status
+- Audit execution status
+
+7.1 Dynamic organization discovery
+
+Fetch all repositories from the configured organization.
+
+Follow every pagination link until discovery is complete.
+
+Record:
+
+- Total discovered repository count
+- Pagination completion status
+- Discovery timestamp
+- Discovery errors
+- Rate-limit information where available
+
+Compare discoveries against prior complete inventories.
+
+Detect:
+
+- New repositories
+- Previously known repositories not present in a complete discovery
+- Visibility changes
+- Archival changes
+- Repository metadata changes
+
+A private-to-public visibility change must generate a high-priority security finding.
+
+7.2 Incomplete inventory protection
+
+If pagination fails, times out, or is interrupted by rate limiting:
+
+- Mark discovery "INCOMPLETE".
+- Preserve the prior complete inventory.
+- Do not treat unseen repositories as deleted.
+- Do not generate missing-repository findings from an incomplete scan.
+- Do not replace the last known complete inventory with a partial result.
+
+An incomplete scan must never create false repository disappearance claims.
+
+7.3 Static repository inspection
+
+For each repository, inspect its default branch and HEAD SHA using read-only APIs or archive retrieval.
+
+Never execute repository code.
+
+Inspect documentation:
+
+- "README*"
+- "LICENSE*"
+- "SECURITY.md"
+- "CODEOWNERS"
+- "/docs" file indexes
+
+Inspect package manifests and lockfiles:
+
+- "package.json"
+- "package-lock.json"
+- "pnpm-lock.yaml"
+- "yarn.lock"
+- "pyproject.toml"
+- "requirements*.txt"
+- "poetry.lock"
+- "uv.lock"
+- "Cargo.toml"
+- "Cargo.lock"
+- "go.mod"
+- "go.sum"
+- "pom.xml"
+- "build.gradle*"
+
+Inspect infrastructure:
+
+- "Dockerfile*"
+- "docker-compose*.yml"
+
+Inspect CI/CD:
+
+- ".github/workflows/*.yml"
+- Workflow triggers
+- Jobs
+- Action references
+- Test commands
+- Build commands
+- Lint commands
+- Third-party action pinning
+
+Inspect contracts:
+
+- OpenAPI
+- Swagger
+- Protocol Buffers
+- GraphQL
+- JSON Schema
+
+Compute deterministic SHA-256 fingerprints for discovered lockfiles.
+
+Extract dependencies and distinguish pinned from unpinned versions.
+
+7.4 Preliminary cross-repository dependency discovery
+
+Search deterministic static content for:
+
+- Internal package references
+- Imports
+- Git URLs
+- ".gitmodules"
+- Docker references
+- Workflow "uses:" references
+- Known internal package names
+- API/schema references
+
+Create observed dependency edges only when actual evidence supports them.
+
+Every observed edge must include:
+
+- Source repository
+- Target repository or package
+- Source file
+- Line range where available
+- Commit SHA
+- Evidence record
+
+Do not represent a guessed relationship as an observed dependency.
+
+Do not represent a static reference as a verified runtime integration.
+
+7.5 Persist captured data locally
+
+During the audit, persist:
+
+- Repository metadata
+- Repository snapshots
+- Manifest metadata
+- Lockfile fingerprints
+- Dependency records
+- Workflow run summaries
+- Pull request summaries
+- Tags and releases metadata
+- Evidence
+- Findings
+- Claims
+- Claim verification records
+- Audit results
+
+Capture the latest 10 workflow runs per repository and relevant PR records where available.
+
+All data required for historical views must be stored locally.
+
+---
+
+8. PHASE 1 DETERMINISTIC CHECKS
+
+Implement these checks.
+
+Code| Check| Purpose
+INV-001| Inventory and visibility| Repository discovery, classification, and visibility
+DOC-001| README| Presence and non-empty content
+DOC-002| LICENSE| Presence of license documentation
+DOC-003| SECURITY| Presence of SECURITY.md
+DEP-001| Lockfile| Lockfile presence for detected package ecosystems
+CI-001| Workflow presence| GitHub Actions workflow existence
+CI-002| Latest workflow status| Observed default-branch CI result
+CI-003| Action pinning| Third-party GitHub Action reference pinning
+SEC-001| Potential secret patterns| Deterministic high-confidence pattern scanning
+
+Do not make legal conclusions from a missing LICENSE file.
+
+Do not treat a missing workflow run as a passing workflow.
+
+Do not treat inaccessible workflow data as a passing workflow.
+
+Every check must retain its own exact result and supporting evidence.
+
+---
+
+9. SECRET-SCANNING EVIDENCE BOUNDARY
+
+"SEC-001" must identify potential secret exposure patterns without storing matched secret values.
+
+A pattern match is not proof that a credential is valid, active, or compromised.
+
+Never store raw matched secret values in:
+
+- PostgreSQL
+- Evidence excerpts
+- Finding descriptions
+- Logs
+- API responses
+- JSON exports
+- Browser payloads
+
+Store only:
+
+- Repository name
+- Commit SHA
+- File path
+- Line range
+- File SHA-256
+- Rule ID
+- One-way keyed fingerprint for persistence tracking
+- Safe structural indicator
+
+Example:
+
+"MATCHED_PATTERN:aws_access_key [VALUE_REDACTED]"
+
+Mark sensitive evidence:
+
+"is_sensitive = true"
+
+Ensure exports and UI views respect sensitivity and redaction controls.
+
+Automated tests must prove that a fixture secret never appears in persistent records, logs, API responses, or exported bundles.
+
+---
+
+10. CRYPTOGRAPHIC AUDIT INTEGRITY
+
+Every terminally completed or partially completed audit must produce a cryptographic integrity manifest.
+
+Create:
+
+"audit_integrity_manifests"
+
+Fields:
+
+- "id"
+- "audit_run_id" unique foreign key
+- "sequence_number"
+- "previous_manifest_hash"
+- "canonical_algorithm"
+- "repository_snapshot_hashes_json"
+- "evidence_record_hashes_json"
+- "ruleset_version"
+- "architecture_manifest_version"
+- "auditor_provenance_hash"
+- "bundle_sha256"
+- "signing_algorithm"
+- "signing_key_id"
+- "signature_b64"
+- "created_at"
+
+10.1 Canonical serialization
+
+Use canonical JSON serialization compatible with RFC 8785 / JSON Canonicalization Scheme.
+
+Requirements:
+
+- Deterministic key ordering
+- UTF-8 encoding
+- Canonical number and string handling
+- No nondeterministic serialization
+- No secrets in the signed payload
+
+Hash the canonical audit payload using SHA-256.
+
+10.2 Hash chaining
+
+The first audit uses a genesis previous hash:
+
+"0000000000000000000000000000000000000000000000000000000000000000"
+
+Every subsequent audit references the previous integrity manifest's bundle hash.
+
+The chain must be tamper-evident.
+
+Sequence number allocation and previous-hash selection must be transactionally serialized under a database lock or equivalent concurrency-safe mechanism.
+
+Concurrent audit completion must not create competing chain branches.
+
+Only completed or partially completed audit runs receive final integrity manifests. Failed or cancelled runs must have explicit terminal records and must not be misrepresented as signed completed audit bundles.
+
+10.3 Ed25519 signatures
+
+Sign each audit bundle hash using Ed25519.
+
+Use separate credentials:
+
+- "AUDIT_SIGNING_PRIVATE_KEY"
+- "AUDIT_SIGNING_PUBLIC_KEY"
+
+These must be completely separate from GitHub App credentials.
+
+The signing private key must remain server-side.
+
+Never log the private key.
+
+Record the signing key ID used for each audit.
+
+10.4 Signing-key registry and rotation
+
+Create a public signing-key registry with:
+
+- Key ID
+- Public key
+- Algorithm
+- Valid-from timestamp
+- Valid-until timestamp, where applicable
+- Revocation metadata
+- Key status
+
+Historical audit signatures must remain independently verifiable after signing-key rotation.
+
+Key rotation must not invalidate previously valid signatures.
+
+10.5 Verification
+
+Provide:
+
+"GET /api/v1/audits/{audit_run_id}/integrity"
+
+Provide:
+
+"POST /api/v1/audits/{audit_run_id}/verify-integrity"
+
+Also provide:
+
+"scripts/verify_audit.py"
+
+The CLI verifier must work offline using:
+
+- The exported audit bundle
+- The public signing key
+- The relevant public-key registry information
+
+Verification must recompute snapshot and evidence hashes, validate the canonical bundle hash, verify the chain, and verify the Ed25519 signature.
+
+A changed record or tampered export must cause verification to fail.
+
+A SHA-256 hash alone establishes integrity only when compared against a trusted reference. The signature provides authenticity relative to the trusted signing key.
+
+Include the integrity manifest in every audit JSON export.
+
+---
+
+11. AUDIT THE AUDITOR
+
+The assurance platform must record the identity of the software that performed each audit.
+
+Create:
+
+"auditor_provenance"
+
+Fields:
+
+- "id"
+- "app_version"
+- "source_revision_sha"
+- "build_timestamp"
+- "ruleset_version_id"
+- "parser_versions_json"
+- "connector_version"
+- "non_secret_config_fingerprint_sha256"
+- "external_ai_enabled"
+- "signing_key_id"
+- "recorded_at"
+
+Every audit run must reference an immutable auditor provenance record.
+
+Record:
+
+- Application version
+- Source revision
+- Build identity
+- Ruleset version
+- Parser versions
+- Connector version
+- Non-secret configuration fingerprint
+- External AI configuration
+- Signing key identity
+
+Never include raw credentials in configuration fingerprints.
+
+The platform must maintain an administrative audit trail for:
+
+- Manifest changes
+- Repository classifications
+- Finding dispositions
+- Audit triggers
+- Audit cancellations
+- Configuration changes
+- Signing-key registry changes
+- Other administrative actions
+
+Provide:
+
+"GET /api/v1/system/self-assurance"
+
+The UI must include an Auditor Self-Assurance panel showing:
+
+- Current engine provenance
+- Current source revision
+- Ruleset and parser versions
+- Last integrity-chain verification result
+- Audit history
+- Evidence retention counts
+- Administrative action history
+
+The auditor must not claim it has independently verified itself merely because it records its own version.
+
+---
+
+12. BACKUP AND RESTORATION
+
+Provide:
+
+- "docs/BACKUP_AND_RESTORE.md"
+- "scripts/backup.sh"
+- "scripts/restore.sh"
+
+Backup must cover:
+
+1. PostgreSQL using "pg_dump" custom format.
+2. Artifact storage containing exported bundles and captured artifacts.
+3. Public signing-key registry and verification metadata.
+4. Required configuration metadata without exposing private credentials.
+
+Restoration must support a clean database and clean artifact directory.
+
+Provide an automated restoration verification test that:
+
+1. Creates an audit.
+2. Creates a backup.
+3. Restores into a clean database.
+4. Restores artifact storage.
+5. Verifies repository snapshots.
+6. Verifies evidence links.
+7. Verifies historical observations.
+8. Verifies hash-chain continuity.
+9. Verifies Ed25519 signatures using public keys.
+
+Do not report a backup as verified merely because the backup command completed successfully.
+
+A restoration test must actually restore and verify the data.
+
+Document the threat boundary: a privileged administrator who controls both the live database and all backup locations may defeat local integrity controls. Independent retention of signed backup manifests or externally protected copies should be supported.
+
+---
+
+13. OFFLINE OPERATION REQUIREMENT
+
+This is a critical architectural requirement.
+
+After a successful audit, disconnect GitHub access completely.
+
+The application must still provide:
+
+- Organization inventory as last captured
+- Active ecosystem inventory
+- Repository detail pages
+- Historical snapshots
+- Parsed manifests
+- Dependencies
+- Workflow run history
+- Pull request history
+- Tags and releases
+- Findings
+- Finding observation history
+- Claims
+- Claim verification history
+- Evidence inspection
+- Integrity manifests
+- JSON exports
+- Offline integrity verification
+
+No detail page may silently fetch missing historical information from GitHub.
+
+Do not persist only repository names and SHAs while lazily fetching the actual content later.
+
+Every piece of information needed for historical audit inspection must be captured during the audit and persisted locally.
+
+The offline test must disable credentials or block outbound GitHub API access and prove that the captured audit remains fully inspectable.
+
+---
+
+14. REST API REQUIREMENTS
+
+Implement documented endpoints under "/api/v1".
+
+System
+
+- "GET /api/v1/health"
+- "GET /api/v1/system/self-assurance"
+
+Health must report database readiness, worker readiness, GitHub connector configuration readiness, and external AI status.
+
+Never expose credentials.
+
+Audits
+
+- "POST /api/v1/audits/run"
+- "GET /api/v1/audits"
+- "GET /api/v1/audits/{audit_run_id}"
+- "GET /api/v1/audits/{audit_run_id}/integrity"
+- "POST /api/v1/audits/{audit_run_id}/verify-integrity"
+- "GET /api/v1/audits/{audit_run_id}/export.json"
+
+Ecosystem
+
+- "GET /api/v1/ecosystem/overview"
+
+Support selection of an audit run.
+
+Repositories
+
+- "GET /api/v1/repositories"
+- "GET /api/v1/repositories/{repo_id}"
+- "GET /api/v1/repositories/{repo_id}/snapshots"
+- "PATCH /api/v1/repositories/{repo_id}/classification"
+
+The classification endpoint must preserve observed metadata and historical snapshots.
+
+Architecture
+
+- "GET /api/v1/graph/architecture"
+
+Return nodes and edges with explicit "DECLARED", "OBSERVED", and "VERIFIED" classifications.
+
+Each observed edge must include evidence references.
+
+Claims
+
+- "GET /api/v1/claims"
+- "GET /api/v1/claims/{claim_id}/history"
+
+Findings
+
+- "GET /api/v1/findings"
+- "GET /api/v1/findings/{finding_id}/observations"
+
+Evidence
+
+- "GET /api/v1/evidence/{evidence_id}"
+
+Manifests
+
+- "GET /api/v1/manifests/active"
+- "POST /api/v1/manifests"
+
+Manifest creation must produce a new immutable version.
+
+All endpoints must enforce appropriate authorization and validate inputs.
+
+---
+
+15. USER INTERFACE REQUIREMENTS
+
+Build a professional, high-density engineering assurance console.
+
+Do not use fabricated charts, fake scores, seeded repository data, or placeholder findings.
+
+The application must have the following functional screens.
+
+15.1 Ecosystem Overview
+
+Display:
+
+- Target organization
+- Latest audit
+- Audit execution status
+- Inventory discovery status
+- Total discovered organization repositories
+- Active WorthWyl ecosystem repository count
+- Supporting infrastructure count
+- Unclassified repository count
+- Latest audit timestamp
+- Snapshot coverage
+- Inventory changes since previous complete audit
+- Check status distribution
+- Explicit NOT_ASSESSED readiness indicators
+- Integrity verification status
+
+Clearly distinguish organization inventory from active ecosystem inventory.
+
+Provide a functional Run Audit action and Export JSON action.
+
+15.2 Repository Explorer
+
+Display all discovered repositories.
+
+Support filtering by:
+
+- Ecosystem classification
+- Language
+- Visibility
+- Archival status
+- Check status
+- Findings
+- Snapshot freshness
+
+Show:
+
+- Repository name
+- Classification
+- Declared role, if supplied
+- Observed metadata
+- Default branch
+- HEAD SHA
+- CI status
+- Lockfile status
+- Open PR count
+- Latest snapshot timestamp
+
+15.3 Repository Detail
+
+Provide:
+
+- Repository metadata
+- Historical snapshot selector
+- Commit SHA
+- Manifest information
+- Dependencies
+- Workflow runs
+- Pull requests
+- Tags and releases
+- Findings
+- Evidence drawer
+
+Historical snapshots must display historical results accurately.
+
+15.4 Architecture Explorer
+
+Show the relationship between:
+
+- Declared architecture
+- Observed architecture
+- Verified architecture
+
+Use visibly distinct classifications.
+
+Allow inspection of every relationship's evidence.
+
+Never draw unsupported edges as established facts.
+
+15.5 Claims and Verification Explorer
+
+Show the provenance stages:
+
+1. Declared
+2. Source evidence
+3. Behavioral validation
+4. Independent verification
+
+Show exactly what supports a claim and exactly what remains unproven.
+
+15.6 Findings Center
+
+Support filtering by:
+
+- Severity
+- Repository
+- Check code
+- Observation state
+- Disposition
+- Sensitivity
+- Audit run
+
+Provide historical observation timelines.
+
+15.7 Manifest and Connector Diagnostics
+
+Allow the user to:
+
+- Inspect active manifest
+- Create a new manifest version
+- Classify repositories
+- Inspect connector readiness
+- Inspect available GitHub permissions
+- See permission failures
+- Confirm external AI is disabled
+
+15.8 Auditor Self-Assurance
+
+Display:
+
+- Application build identity
+- Source revision
+- Parser versions
+- Ruleset version
+- Connector version
+- Signing key ID
+- Last integrity verification
+- Audit history
+- Administrative audit history
+- Retention information
+
+Every screen must use actual backend data.
+
+---
+
+16. ACCEPTANCE TESTS — IMPLEMENTATION MUST PROVE THESE
+
+Deliver automated pytest coverage and documented manual verification procedures.
+
+A passing build must demonstrate the following.
+
+Test 1 — Clean database
+
+On a clean database:
+
+- No fabricated repositories.
+- No fabricated findings.
+- No fabricated dependency edges.
+- No invented product roles.
+- No fake audit scores.
+- Explicit empty and NOT_ASSESSED states.
+
+Test 2 — GitHub App authentication
+
+Verify:
+
+- Missing credentials are reported as BLOCKED.
+- Invalid credentials fail cleanly.
+- Wrong organization installation is rejected.
+- Tokens never appear in logs or frontend responses.
+- No write permissions are required.
+
+Test 3 — Dynamic discovery and inventory separation
+
+Using synthetic fixtures:
+
+- Discover all paginated repositories.
+- Add a new repository.
+- Confirm it defaults to "UNCLASSIFIED_DISCOVERED".
+- Confirm no role is invented.
+- Confirm organization inventory is distinct from active ecosystem inventory.
+
+Test 4 — Three-tier architecture and provenance
+
+Create a declared dependency with no observed source evidence.
+
+Verify:
+
+- "DECLARED_NOT_OBSERVED"
+- Evidence status "NOT_LOCATED"
+- Behavioral validation "NOT_ASSESSED"
+- Independent verification "NOT_ESTABLISHED"
+
+Test 5 — Multi-language static parsing
+
+Test at least:
+
+- "package.json"
+- A JavaScript lockfile
+- "pyproject.toml"
+- A Python requirements file
+- GitHub Actions workflow YAML
+- Cross-repository references
+
+Verify that no repository code is executed.
+
+Test 6 — Historical snapshot immutability
+
+Run an audit against "SHA_A".
+
+Advance the repository to "SHA_B".
+
+Run another audit.
+
+Verify:
+
+- "SHA_A" remains intact.
+- "SHA_B" receives a new snapshot.
+- Old checks remain attached to "SHA_A".
+- Historical results are marked "HISTORICAL".
+- No old PASS is carried forward to "SHA_B".
+
+Test 7 — Append-only finding history
+
+Discover a finding in Audit 1.
+
+Resolve it in Audit 2.
+
+Verify:
+
+- Audit 1 observation remains unchanged.
+- Audit 2 contains a new "RESOLVED" observation.
+- The finding identity remains stable.
+
+Test 8 — Database trigger immutability
+
+Attempt direct SQL "UPDATE" and "DELETE" operations against:
+
+- "repository_snapshots"
+- "evidence"
+- "finding_observations"
+- "claim_verifications"
+- "audit_integrity_manifests"
+- "audit_logs"
+
+Verify PostgreSQL rejects the operations.
+
+Also verify that legitimate repository classification changes remain possible and are audited.
+
+Test 9 — Failure-state correctness
+
+Simulate:
+
+- HTTP 403
+- HTTP 404
+- HTTP 429
+- Timeout
+- Network failure
+
+Verify that each produces an appropriate non-PASS result.
+
+No failure or missing permission may silently become PASS.
+
+Test 10 — Secret redaction
+
+Use a synthetic fixture containing a test secret.
+
+Run SEC-001.
+
+Search:
+
+- PostgreSQL
+- Logs
+- API responses
+- Evidence records
+- Exported JSON
+- Frontend responses
+
+Verify the raw secret never appears.
+
+Test 11 — Pagination interruption
+
+Simulate organization discovery succeeding on page one and failing on page two.
+
+Verify:
+
+- Inventory discovery status is "INCOMPLETE".
+- Previous complete inventory is preserved.
+- Discovered count is recorded accurately.
+- No false missing-repository findings are created.
+
+Test 12 — Execution status separation
+
+Run an audit containing a timed-out or permission-blocked check.
+
+Verify:
+
+- Audit execution status is "PARTIALLY_COMPLETED".
+- The individual check retains its exact status.
+- UI and API show both statuses independently.
+
+Test 13 — Cryptographic integrity
+
+Run two sequential audits.
+
+Verify:
+
+- Canonical serialization is deterministic.
+- SHA-256 hashes match.
+- Previous-manifest hash references the prior bundle.
+- Ed25519 signatures verify.
+- Public-key registry identifies the signing key.
+- Chain verification succeeds.
+
+Then tamper with an exported bundle or persisted test record.
+
+Verify integrity validation fails.
+
+Test 14 — Concurrency safety
+
+Complete multiple audits concurrently.
+
+Verify:
+
+- Sequence numbers remain unique.
+- Hash-chain allocation is serialized.
+- No competing previous-manifest references are created.
+- Every completed audit is linked correctly.
+
+Test 15 — Key rotation
+
+Create an audit with signing key A.
+
+Rotate to signing key B.
+
+Verify:
+
+- New audits use key B.
+- Historical audit signed by key A still verifies.
+- Public-key registry preserves historical verification information.
+
+Test 16 — Auditor provenance
+
+Verify every audit references an immutable auditor provenance record containing:
+
+- Application version
+- Source revision
+- Parser versions
+- Connector version
+- Ruleset version
+- Non-secret configuration fingerprint
+- Signing key identity
+
+Verify administrative changes create audit-log entries.
+
+Test 17 — Backup and restoration
+
+Perform:
+
+Backup → Restore into clean database and artifact directory → Integrity verification.
+
+Verify:
+
+- All snapshots survive.
+- All evidence references survive.
+- All finding observations survive.
+- All claims and verification records survive.
+- Hash chain verifies.
+- Ed25519 signatures verify.
+
+Test 18 — Full disconnected operation
+
+Run an audit and persist its results.
+
+Then completely disable GitHub access by removing credentials or blocking outbound GitHub API requests.
+
+Verify that:
+
+- Overview works.
+- Repository explorer works.
+- Repository detail works.
+- Historical snapshots work.
+- Dependencies work.
+- Workflow history works.
+- PR history works.
+- Claims work.
+- Findings work.
+- Evidence inspection works.
+- Integrity verification works.
+- JSON export works.
+
+There must be zero external GitHub calls during this test.
+
+This is a critical acceptance requirement.
+
+---
+
+17. SYNTHETIC TEST FIXTURES
+
+Before connecting to live WorthWyl repositories, implement deterministic synthetic fixtures representing multiple repositories and relationships.
+
+Include:
+
+- A clean repository
+- A repository with missing documentation
+- A repository with a lockfile issue
+- A repository with unpinned workflow actions
+- A repository with a potential secret pattern
+- Two repositories with an observed internal dependency
+- A declared dependency that is not observed
+- A repository whose HEAD changes
+- A repository with inaccessible GitHub metadata
+- A repository with a workflow timeout
+- A multi-page organization inventory
+- A simulated pagination failure
+
+Synthetic data must be clearly labeled as test data.
+
+Never display synthetic results as live WorthWyl repository findings.
+
+Use fixtures to validate the deterministic analysis engine before live access.
+
+---
+
+18. READINESS AND SCORING RULES
+
+Do not create a single reassuring score that hides unassessed dimensions.
+
+If a score is displayed, disclose:
+
+- Which checks contribute.
+- Which checks are excluded.
+- Which checks are blocked.
+- Which checks are unassessed.
+- Which ruleset version was used.
+- Which audit run the score represents.
+
+Do not treat unassessed checks as passing.
+
+Do not treat permission failures as passing.
+
+Do not infer production readiness from repository hygiene.
+
+Do not infer acquisition readiness from static analysis.
+
+The dashboard must distinguish:
+
+- Audit execution completeness
+- Repository hygiene results
+- Architecture evidence
+- Behavioral verification
+- Independent verification
+- Production readiness
+
+---
+
+19. IMPLEMENTATION SEQUENCE
+
+Build in controlled stages.
+
+Stage 1 — Foundation
+
+- Project structure
+- PostgreSQL
+- SQLAlchemy
+- Alembic
+- FastAPI
+- React frontend
+- Docker Compose
+- Health endpoints
+- Clean database behavior
+
+Stage 2 — Evidence and audit ledger
+
+- Audit run model
+- Immutable snapshots
+- Evidence records
+- Findings
+- Finding observations
+- Claims
+- Claim verification
+- Database-level immutability
+
+Stage 3 — GitHub integration
+
+- GitHub App authentication
+- Organization verification
+- Paginated discovery
+- Repository metadata capture
+- Rate-limit handling
+- Incomplete inventory protection
+
+Stage 4 — Deterministic analysis
+
+- Static parsers
+- Dependency extraction
+- Workflow inspection
+- Documentation checks
+- Potential secret detection
+- Evidence-backed findings
+
+Stage 5 — Integrity and self-assurance
+
+- Canonical audit bundles
+- SHA-256 hashing
+- Ed25519 signing
+- Hash chaining
+- Public-key registry
+- Offline verification
+- Auditor provenance
+
+Stage 6 — User interface
+
+- Ecosystem overview
+- Repository explorer
+- Historical detail
+- Architecture graph
+- Claims explorer
+- Findings center
+- Connector diagnostics
+- Self-assurance panel
+
+Stage 7 — Verification and delivery
+
+- Automated acceptance tests
+- Offline operation test
+- Backup and restore
+- Integrity verification
+- Deployment documentation
+- Complete source export
+
+Do not skip stages to prioritize visual appearance.
+
+---
+
+20. BUILDER TRANSPARENCY AND DELIVERY CONTRACT
+
+Before implementation, identify any requirements the platform cannot support.
+
+Do not silently substitute a different architecture.
+
+If the builder cannot provide:
+
+- PostgreSQL as the authoritative database
+- Python FastAPI backend
+- Alembic migrations
+- GitHub App authentication
+- Read-only repository access
+- Immutable audit history
+- PostgreSQL triggers
+- Ed25519 signatures
+- Offline audit inspection
+- Complete source export
+- Independent deployment
+
+then state that limitation explicitly before proceeding.
+
+Do not claim a capability merely because a UI element exists.
+
+Do not claim an acceptance test passed unless it was actually executed and its result can be inspected.
+
+Do not generate mock API responses and present them as production functionality.
+
+Do not create fake repository data.
+
+Do not leave essential functionality as placeholder buttons.
+
+Do not represent unimplemented features as completed.
+
+The final deliverable must include:
+
+1. Complete application source code.
+2. Complete database schema and Alembic migrations.
+3. Docker deployment configuration.
+4. ".env.example".
+5. Automated tests and actual test results.
+6. API documentation.
+7. Backup and restore scripts.
+8. Offline integrity verification CLI.
+9. Architecture documentation.
+10. Installation and deployment instructions.
+11. A capability and limitation report.
+12. A requirement-by-requirement acceptance matrix.
+
+The acceptance matrix must identify each requirement as:
+
+- "IMPLEMENTED_AND_TESTED"
+- "IMPLEMENTED_NOT_TESTED"
+- "PARTIALLY_IMPLEMENTED"
+- "NOT_IMPLEMENTED"
+- "BLOCKED"
+
+Include the test name and evidence location for every requirement marked "IMPLEMENTED_AND_TESTED".
+
+A feature is not complete merely because code was generated for it.
+
+A test is not passed merely because it was written.
+
+A repository is not healthy merely because the connector reached GitHub.
+
+A product is not production-ready merely because it launches.
+
+The objective is a real, portable, independently verifiable software assurance platform—not the appearance of one.
+
+Begin with the architecture and capability assessment. Then implement the actual Phase 1 system in the specified sequence. Preserve every requirement above.
