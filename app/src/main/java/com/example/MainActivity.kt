@@ -59,7 +59,7 @@ fun AssuranceAppRoot() {
     Scaffold(
         modifier = Modifier.fillMaxSize(),
         bottomBar = {
-            if (!currentRoute.startsWith("repo_detail/")) {
+            if (!currentRoute.startsWith("repo_detail/") && currentRoute != "audit_report") {
                 NavigationBar {
                     NavigationBarItem(
                         icon = { Icon(Icons.Default.Dashboard, contentDescription = "Overview") },
@@ -101,7 +101,7 @@ fun AssuranceAppRoot() {
             modifier = Modifier.padding(innerPadding)
         ) {
             composable("overview") {
-                OverviewScreen(
+                EcosystemOverviewScreen(
                     organization = organization,
                     repositories = repositories,
                     auditRuns = auditRuns,
@@ -112,7 +112,19 @@ fun AssuranceAppRoot() {
                     onRunAudit = { viewModel.runNewAudit() },
                     onToggleGitHub = { connected -> viewModel.setGitHubConnected(connected) },
                     onNavigateToRepositories = { navController.navigate("repos") },
-                    onNavigateToFindings = { navController.navigate("findings") }
+                    onNavigateToFindings = { navController.navigate("findings") },
+                    onNavigateToAuditReport = { navController.navigate("audit_report") }
+                )
+            }
+            composable("audit_report") {
+                AuditReportExportScreen(
+                    organization = organization,
+                    repositories = repositories,
+                    auditRuns = auditRuns,
+                    checks = checks,
+                    integrityManifests = integrityManifests,
+                    provenanceList = provenanceList,
+                    onBack = { navController.popBackStack() }
                 )
             }
             composable("repos") {
