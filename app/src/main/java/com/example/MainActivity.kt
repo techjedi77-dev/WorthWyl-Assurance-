@@ -59,7 +59,7 @@ fun AssuranceAppRoot() {
     Scaffold(
         modifier = Modifier.fillMaxSize(),
         bottomBar = {
-            if (!currentRoute.startsWith("repo_detail/") && currentRoute != "audit_report") {
+            if (!currentRoute.startsWith("repo_detail/") && currentRoute != "audit_report" && currentRoute != "audit_detail" && currentRoute != "readiness_upgrade") {
                 NavigationBar {
                     NavigationBarItem(
                         icon = { Icon(Icons.Default.Dashboard, contentDescription = "Overview") },
@@ -74,10 +74,10 @@ fun AssuranceAppRoot() {
                         onClick = { navController.navigate("repos") { popUpTo("overview") } }
                     )
                     NavigationBarItem(
-                        icon = { Icon(Icons.Default.AccountTree, contentDescription = "Architecture") },
-                        label = { Text("Architecture") },
-                        selected = currentRoute == "architecture",
-                        onClick = { navController.navigate("architecture") { popUpTo("overview") } }
+                        icon = { Icon(Icons.Default.History, contentDescription = "Audits") },
+                        label = { Text("Audits") },
+                        selected = currentRoute == "audit_detail",
+                        onClick = { navController.navigate("audit_detail") { popUpTo("overview") } }
                     )
                     NavigationBarItem(
                         icon = { Icon(Icons.Default.Warning, contentDescription = "Findings") },
@@ -113,7 +113,8 @@ fun AssuranceAppRoot() {
                     onToggleGitHub = { connected -> viewModel.setGitHubConnected(connected) },
                     onNavigateToRepositories = { navController.navigate("repos") },
                     onNavigateToFindings = { navController.navigate("findings") },
-                    onNavigateToAuditReport = { navController.navigate("audit_report") }
+                    onNavigateToAuditReport = { navController.navigate("audit_report") },
+                    onNavigateToReadiness = { navController.navigate("readiness_upgrade") }
                 )
             }
             composable("audit_report") {
@@ -124,6 +125,25 @@ fun AssuranceAppRoot() {
                     checks = checks,
                     integrityManifests = integrityManifests,
                     provenanceList = provenanceList,
+                    onBack = { navController.popBackStack() }
+                )
+            }
+            composable("audit_detail") {
+                AuditDetailScreen(
+                    auditRuns = auditRuns,
+                    checks = checks,
+                    findingObservations = findingObservations,
+                    findings = findings,
+                    onBack = { navController.popBackStack() }
+                )
+            }
+            composable("readiness_upgrade") {
+                ReadinessUpgradeScreen(
+                    readinessItems = readinessItems,
+                    findings = findings,
+                    findingObservations = findingObservations,
+                    onUpgradeReadiness = { dimension -> viewModel.upgradeReadiness(dimension) },
+                    onResolveAllFindings = { viewModel.resolveAllFindings() },
                     onBack = { navController.popBackStack() }
                 )
             }

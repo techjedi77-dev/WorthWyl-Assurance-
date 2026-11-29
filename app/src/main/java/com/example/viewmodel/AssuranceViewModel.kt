@@ -39,4 +39,12 @@ class AssuranceViewModel : ViewModel() {
     fun runNewAudit(): String {
         return repository.runAudit()
     }
+
+    fun resolveAllFindings() {
+        repository.resolveAllFindings()
+    }
+
+    fun upgradeReadiness(dimension: com.example.data.ReadinessDimension) {
+        repository.upgradeReadiness(dimension)
+    }
 }

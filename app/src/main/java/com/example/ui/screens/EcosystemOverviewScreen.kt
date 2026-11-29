@@ -32,7 +32,8 @@ fun EcosystemOverviewScreen(
     onToggleGitHub: (Boolean) -> Unit,
     onNavigateToRepositories: () -> Unit,
     onNavigateToFindings: () -> Unit,
-    onNavigateToAuditReport: () -> Unit
+    onNavigateToAuditReport: () -> Unit,
+    onNavigateToReadiness: () -> Unit
 ) {
     val latestAudit = auditRuns.firstOrNull()
     val totalOrgRepos = repositories.size
@@ -108,11 +109,11 @@ fun EcosystemOverviewScreen(
                         .clickable { onNavigateToRepositories() },
                     colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.secondaryContainer)
                 ) {
-                    Column(modifier = Modifier.padding(12.dp)) {
-                        Icon(Icons.Default.Folder, contentDescription = null, tint = MaterialTheme.colorScheme.secondary)
-                        Spacer(modifier = Modifier.height(4.dp))
-                        Text("Explore Repos", fontWeight = FontWeight.Bold, fontSize = 13.sp)
-                        Text("$totalOrgRepos discovered", fontSize = 11.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    Column(modifier = Modifier.padding(10.dp)) {
+                        Icon(Icons.Default.Folder, contentDescription = null, tint = MaterialTheme.colorScheme.secondary, modifier = Modifier.size(20.dp))
+                        Spacer(modifier = Modifier.height(2.dp))
+                        Text("Repos", fontWeight = FontWeight.Bold, fontSize = 12.sp)
+                        Text("$totalOrgRepos repos", fontSize = 10.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
                     }
                 }
                 Card(
@@ -121,11 +122,24 @@ fun EcosystemOverviewScreen(
                         .clickable { onNavigateToAuditReport() },
                     colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.tertiaryContainer)
                 ) {
-                    Column(modifier = Modifier.padding(12.dp)) {
-                        Icon(Icons.Default.Assessment, contentDescription = null, tint = MaterialTheme.colorScheme.tertiary)
-                        Spacer(modifier = Modifier.height(4.dp))
-                        Text("Audit Report", fontWeight = FontWeight.Bold, fontSize = 13.sp)
-                        Text("View & Download", fontSize = 11.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    Column(modifier = Modifier.padding(10.dp)) {
+                        Icon(Icons.Default.Assessment, contentDescription = null, tint = MaterialTheme.colorScheme.tertiary, modifier = Modifier.size(20.dp))
+                        Spacer(modifier = Modifier.height(2.dp))
+                        Text("Report", fontWeight = FontWeight.Bold, fontSize = 12.sp)
+                        Text("Export JSON", fontSize = 10.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    }
+                }
+                Card(
+                    modifier = Modifier
+                        .weight(1f)
+                        .clickable { onNavigateToReadiness() },
+                    colors = CardDefaults.cardColors(containerColor = Color(0xFFE8F5E9))
+                ) {
+                    Column(modifier = Modifier.padding(10.dp)) {
+                        Icon(Icons.Default.Verified, contentDescription = null, tint = Color(0xFF2E7D32), modifier = Modifier.size(20.dp))
+                        Spacer(modifier = Modifier.height(2.dp))
+                        Text("Acquisition", fontWeight = FontWeight.Bold, fontSize = 12.sp)
+                        Text("Ready Upgrade", fontSize = 10.sp, color = Color(0xFF2E7D32))
                     }
                 }
             }
